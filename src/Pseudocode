@@ -1,0 +1,114 @@
+BRANCH AND BOUND — TSP
+
+Input:  n thành phố, ma trận dist[n][n]
+Output: bestPath, bestCost
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BƯỚC 1 — KHỞI TẠO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  bestCost        ← ∞
+  bestPath        ← []
+  minEdge[i]      ← cạnh ngắn nhất xuất phát từ thành phố i,  ∀i
+  visited[0..n-1] ← false
+  visited[0]      ← true       // xuất phát từ thành phố 0
+  currentPath[0]  ← 0
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BƯỚC 2 — ĐỆ QUY DFS(currentCity, level, currentCost)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  // 2a. Đã thăm đủ n thành phố → kiểm tra nghiệm
+  IF level = n THEN
+      totalCost ← currentCost + dist[currentCity][0]
+      IF totalCost < bestCost THEN
+          bestCost ← totalCost
+          bestPath ← currentPath
+      RETURN
+
+  // 2b. Tính cận dưới & cắt nhánh
+  bound ← currentCost + Σ minEdge[i]  (với mọi i chưa thăm)
+  IF bound ≥ bestCost  →  RETURN
+
+  // 2c. Phân nhánh — thử từng thành phố chưa thăm
+  FOR next ← 1 TO n-1 DO
+      IF NOT visited[next] THEN
+          visited[next]      ← true
+          currentPath[level] ← next
+
+          DFS(next, level+1, currentCost + dist[currentCity][next])
+
+          visited[next] ← false    // backtrack
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BƯỚC 3 — GỌI & TRẢ VỀ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  DFS(0, 1, 0)
+  RETURN bestPath, bestCost
+
+
+
+
+ANT COLONY OPTIMIZATION — TSP
+
+Input:  n thành phố, ma trận dist[n][n],
+        nAnts, nIterations, α, β, ρ (evaporation), Q
+Output: bestPath, bestCost
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BƯỚC 1 — KHỞI TẠO
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  bestCost          ← ∞
+  bestPath          ← []
+  pheromone[i][j]   ← 1.0,  ∀i, j
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BƯỚC 2 — VÒNG LẶP CHÍNH
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  FOR iteration ← 1 TO nIterations DO
+
+      // 2a. Mỗi con kiến xây dựng một tour
+      FOR ant ← 1 TO nAnts DO
+
+          currentCity       ← thành phố ngẫu nhiên
+          visited[0..n-1]   ← false
+          visited[currentCity] ← true
+          path[0]           ← currentCity
+          length            ← 0
+
+          FOR step ← 1 TO n-1 DO
+
+              // Tính xác suất chọn thành phố tiếp theo
+              FOR mỗi thành phố j chưa thăm DO
+                  p[j] ← pheromone[currentCity][j]^α  ×  (1/dist[currentCity][j])^β
+
+              Chuẩn hóa: p[j] ← p[j] / Σ p[j]
+
+              // Chọn thành phố tiếp theo bằng Roulette Wheel
+              nextCity        ← RouletteWheel(p)
+              path[step]      ← nextCity
+              length          ← length + dist[currentCity][nextCity]
+              visited[nextCity] ← true
+              currentCity     ← nextCity
+
+          // Khép kín tour
+          length ← length + dist[path[n-1]][path[0]]
+
+          // Cập nhật best
+          IF length < bestCost THEN
+              bestCost ← length
+              bestPath ← path
+
+      // 2b. Bay hơi pheromone
+      FOR mọi (i, j) DO
+          pheromone[i][j] ← pheromone[i][j] × ρ
+
+      // 2c. Tích luỹ pheromone
+      FOR ant ← 1 TO nAnts DO
+          deposit ← Q / length[ant]
+          FOR mỗi cạnh (i→j) trong path[ant] DO
+              pheromone[i][j] ← pheromone[i][j] + deposit
+              pheromone[j][i] ← pheromone[j][i] + deposit   // đối xứng
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+BƯỚC 3 — TRẢ VỀ
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  RETURN bestPath, bestCost
